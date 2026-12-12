@@ -70,6 +70,10 @@ For the look of the real station displays, put your own copies of `Calvert-MT.wo
 - Covers the Yellow and Green line stations. Wait times are estimated from the train's last reported station.
 - If Nexus changes its live map feeds, the module may stop working until it's updated.
 
+## Credits
+
+Based on [MMM-NexusMetroRTI](https://github.com/jcktwd/MMM-NexusMetroRTI) by [jcktwd](https://github.com/jcktwd) (MIT). That module used Nexus's times API, which now needs authorisation; MMM-TWMetro was reworked to use the public live map feeds instead, and adds both platforms, Green line support, service alerts and night mode.
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Includes code from MMM-NexusMetroRTI, © 2024 jcktwd, under the MIT License.

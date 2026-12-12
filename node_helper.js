@@ -1,3 +1,4 @@
+/* MMM-TWMetro - Copyright (C) 2026 Owensy. Based on MMM-NexusMetroRTI, Copyright (C) 2024 jcktwd. MIT License. */
 const NodeHelper = require("node_helper");
 const xml2js = require("xml2js");
 
