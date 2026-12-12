@@ -1,0 +1,3 @@
+node_modules/
+# Optional Nexus fonts are not redistributable; keep local copies out of the repo
+fonts/

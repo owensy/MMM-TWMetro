@@ -1,0 +1,144 @@
+/* Optional Nexus fonts: put Calvert-MT.woff and TW-Metro-Icons.woff in fonts/ and set useNexusFonts: true.
+   They are not included in this repository (Calvert is a commercial typeface; the icon font belongs to Nexus).
+   Without them the module uses Roboto Condensed and MagicMirror's built-in Font Awesome icons. */
+/* Calvert MT */
+@font-face {
+    font-family: 'Calvert MT';
+    src: url('fonts/Calvert-MT.woff') format('woff');
+}
+
+/* Metro icons */
+@font-face {
+    font-family: 'TW-Metro-Icons';
+    src: url('fonts/TW-Metro-Icons.woff') format('woff');
+}
+
+.tw-metro-rti {
+    text-align: left;
+    font-family: 'Calvert MT', 'Calvert', "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
+    color: #fff;
+    width: 340px;
+    overflow: hidden; 
+}
+
+.platform-section {
+    margin-bottom: 25px;
+}
+
+.metro-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.metro-m-icon {
+    color: #ffcc00; 
+    margin-right: 10px;
+    font-size: 38px; 
+    line-height: 1;
+    font-style: normal;
+    font-variant: normal;
+    text-transform: none;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.metro-title {
+    font-size: 34px;
+    font-weight: bold;
+    color: #a0a0a0; 
+    text-transform: capitalize;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.metro-sub-header {
+    margin-left: 50px;
+    margin-bottom: 15px;
+    font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif; 
+}
+
+.metro-item {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 12px;
+}
+
+.metro-icon {
+    font-size: 28px;
+    margin-right: 12px;
+    line-height: 1;
+    margin-top: 2px;
+    font-style: normal; 
+    font-variant: normal;
+    text-transform: none;
+}
+
+.icon-twmetro-train,
+.icon-twmetro-logo {
+    font-family: 'TW-Metro-Icons';
+}
+
+.icon-twmetro-train::before {
+    content: "\f555e"; 
+}
+
+.icon-twmetro-logo::before {
+    content: "\f555f";
+}
+
+.yellow-line { color: #ffcc00; }
+.yellow-line-text { color: #ffcc00; font-weight: bold; }
+
+.green-line { color: #00b140; } 
+.green-line-text { color: #00b140; font-weight: bold; }
+
+.metro-content {
+    flex-grow: 1;
+}
+
+.metro-dest {
+    font-size: 22px;
+    text-transform: none;
+    line-height: 1.1;
+}
+
+.metro-time {
+    font-size: 24px;
+    margin-left: 15px;
+    color: #d0d0d0;
+}
+
+.alert {
+    margin-top: 10px;
+    border-top: 1px solid #333;
+    padding-top: 5px;
+    margin-left: 50px;
+}
+
+.metro-ticker-container {
+    width: 100%;
+    background-color: #222;
+    border-top: 2px solid #ffcc00;
+    border-bottom: 2px solid #ffcc00;
+    padding: 8px 0;
+    margin-top: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    position: relative;
+    box-sizing: border-box;
+}
+
+.metro-ticker-text {
+    display: inline-block;
+    padding-left: 100%;
+    animation: metro-scroll 25s linear infinite;
+    font-family: "Roboto Condensed", Arial, sans-serif;
+    font-size: 18px;
+    color: #ffcc00;
+}
+
+@keyframes metro-scroll {
+    0%   { transform: translate(0, 0); }
+    100% { transform: translate(-100%, 0); }
+}

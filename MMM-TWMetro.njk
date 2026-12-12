@@ -1,0 +1,56 @@
+<div class="tw-metro-rti">
+    {% if error %}
+        <div class="xsmall alert yellow-line-text" style="margin-left: 0;">{{ error }}</div>
+    {% elif not loaded %}
+        <div class="dimmed small italic">Initializing Tyne & Wear Metro Map...</div>
+    {% else %}
+        {% for platform in config.platforms %}
+            <div class="platform-section">
+                <div class="metro-header">
+                    <i class="metro-m-icon {% if config.useNexusFonts %}icon-twmetro-logo{% else %}fa-solid fa-m{% endif %}"></i>
+                    <span class="metro-title">{{ config.stationName }} {% if platform == 1 %}E-B{% else %}W-B{% endif %}</span>
+                </div>
+                <div class="metro-sub-header dimmed xsmall">
+                    {% if platform == 1 %}Towards South Shields / South Hylton{% else %}Towards Airport / St. James{% endif %}
+                </div>
+                <div class="metro-list">
+                    {% set trains = platformData[platform] %}
+                    {% if trains and trains.length > 0 %}
+                        {% for train in trains.slice(0, config.maxEntries) %}
+                            {% set isGreen = ("airport" in train.destination.toLowerCase() or "south hylton" in train.destination.toLowerCase()) %}
+                            {% set lineColorClass = "green-line" if isGreen else "yellow-line" %}
+                            
+                            <div class="metro-item">
+                                <i class="metro-icon {% if config.useNexusFonts %}icon-twmetro-train{% else %}fa-solid fa-train-subway{% endif %} {{ lineColorClass }}"></i> 
+                                
+                                <div class="metro-content">
+                                    <div class="metro-dest {{ lineColorClass }}-text">{{ train.destination }}</div>
+                                    <div class="metro-status xsmall dimmed">{{ train.status }}</div>
+                                </div>
+                                <div class="metro-time bright">
+                                    {% if train.wait <= 0 or (config.stationName.toLowerCase() in train.status.toLowerCase()) %}
+                                        Due
+                                    {% else %}
+                                        {{ train.wait }}m
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        {% if isOutOfHours %}
+                            <div class="xsmall alert dimmed">🌙 End of service.</div>
+                        {% else %}
+                            <div class="xsmall alert yellow-line-text">⚠️ No trains detected on platform.</div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+
+        {% if alertMessage %}
+            <div class="metro-ticker-container">
+                <div class="metro-ticker-text">⚠️ <strong>SERVICE UPDATE:</strong> {{ alertMessage }}</div>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>
