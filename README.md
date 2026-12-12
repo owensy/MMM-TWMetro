@@ -5,6 +5,8 @@
 
 A MagicMirror² module that shows the next Tyne and Wear Metro trains at your station, for each platform, with Nexus service alerts scrolling underneath.
 
+![MMM-TWMetro](screenshots/MMM-TWMetro.png)
+
 ## Features
 
 - **Live trains per platform:** the next trains heading each way from your station, with destination, where each train was last seen, and minutes until it arrives (or "Due").
