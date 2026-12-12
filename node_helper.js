@@ -1,6 +1,7 @@
 /* MMM-TWMetro - Copyright (C) 2026 Owensy. Based on MMM-NexusMetroRTI, Copyright (C) 2024 jcktwd. MIT License. */
 const NodeHelper = require("node_helper");
 const xml2js = require("xml2js");
+const metro = require("./metro-predict");
 
 // Data comes from the public KML feeds behind Nexus's live Metro map (https://metro-rti.nexus.org.uk/MapEmbedded).
 const USER_AGENT = "MMM-TWMetro (MagicMirror module; +https://github.com/owensy/MMM-TWMetro)";
@@ -9,23 +10,8 @@ module.exports = NodeHelper.create({
     start: function() {
         console.log("MMM-TWMetro: helper started.");
         
-        this.yellowLine = [
-            "south shields", "chichester", "tyne dock", "simonside", "bede", "jarrow", "hebburn", 
-            "pelaw", "heworth", "felling", "gateshead stadium", "gateshead", "central station", 
-            "monument", "haymarket", "jesmond", "ilford road", "south gosforth", "longbenton", 
-            "four lane ends", "benton", "palmersville", "northumberland park", "shiremoor", 
-            "west monkseaton", "monkseaton", "whitley bay", "cullercoats", "tynemouth", 
-            "north shields", "percy main", "howdon", "hadrian road", "wallsend", "walkergate", 
-            "chillingham road", "byker", "manors", "monument (loop)", "st james"
-        ];
-
-        this.greenLine = [
-            "south hylton", "pallion", "millfield", "university", "park lane", "sunderland", 
-            "st peter's", "stadium of light", "seaburn", "east boldon", "brockley whins", "fellgate", 
-            "pelaw", "heworth", "felling", "gateshead stadium", "gateshead", "central station", 
-            "monument", "haymarket", "jesmond", "ilford road", "south gosforth", "wansbeck road", 
-            "fawdon", "kingston park", "bank foot", "callerton parkway", "airport"
-        ];
+        // Learns real journey times between stations from the live map.
+        this.hops = new metro.HopLearner();
 
         this.stationCache = null; 
         this.scheduleCacheRefresh();
@@ -57,70 +43,44 @@ module.exports = NodeHelper.create({
     },
 
     fetchKML: function(config) {
-        const reqStation = config.stationName.toLowerCase();
-        const allStations = [...new Set([...this.yellowLine, ...this.greenLine])];
+        const station = metro.findStation(config.stationName);
 
-        if (!allStations.includes(reqStation)) {
+        if (!station) {
             this.sendSocketNotification("METRO_DATA_RESULT", {
                 stationName: config.stationName,
                 error: `⚠️ Station '${config.stationName}' is not recognized.`
             });
-            return; 
+            return;
         }
 
-        const url = "https://metro-rti.nexus.org.uk/api/geo/traindirections.kml";
-        
-        this.makeNexusRequest(url)
-        .then(xml => {
-            const parser = new xml2js.Parser();
-            return parser.parseStringPromise(xml);
-        })
-        .then(result => {
-            let trains = [];
-            const placemarks = result?.kml?.Document?.[0]?.Placemark;
+        this.makeNexusRequest("https://metro-rti.nexus.org.uk/api/geo/traindirections.kml")
+        .then(kml => {
+            const now = metro.ukMinutes(new Date());
+            const trains = metro.parseTrains(kml);
+            if (trains.length === 0 && !kml.includes("<kml")) throw new Error("unexpected reply from the live map");
+            this.hops.observe(trains, now);
 
-            if (placemarks && Array.isArray(placemarks)) {
-                placemarks.forEach(pm => {
-                    const details = pm?.ExtendedData?.[0]?.Data?.[0]?.value?.[0];
-                    if (!details) return;
-
-                    const lastSeenMatch = /data-title="Last seen">(.*?)<\/td>/.exec(details);
-                    const destMatch = /data-title="Destination">(.*?)<\/td>/.exec(details);
-                    const trainIdMatch = /data-title="Train running number">(.*?)<\/td>/.exec(details);
-
-                    if (lastSeenMatch && destMatch) {
-                        const status = lastSeenMatch[1].trim().toLowerCase();
-                        const destination = destMatch[1].trim();
-                        const trainId = trainIdMatch ? trainIdMatch[1].trim() : Math.random();
-                        let lastSeenStation = this.extractStationFromStatus(status);
-                        
-                        if (lastSeenStation) {
-                            config.platforms.forEach(plat => {
-                                let wait = this.calculateUniversalWait(lastSeenStation, destination, reqStation, plat);
-                                if (wait !== null) {
-                                    trains.push({ 
-                                        id: trainId, 
-                                        platform: plat,
-                                        destination: destination, 
-                                        status: lastSeenMatch[1].trim(), 
-                                        wait: wait 
-                                    });
-                                }
-                            });
-                        }
-                    }
-                });
-            }
-
-            const uniqueTrains = Array.from(new Map(trains.map(t => [t.id + "-" + t.platform, t])).values());
-            let groupedData = {};
+            const arrivals = metro.predict(trains, station, now, this.hops);
+            const towards = metro.stationPlatforms(station);
+            const groupedData = {};
             config.platforms.forEach(p => {
-                groupedData[p] = uniqueTrains.filter(t => t.platform === p).sort((a,b) => a.wait - b.wait);
+                groupedData[p] = arrivals
+                    .filter(a => a.platform === Number(p))
+                    .map(a => ({
+                        id: a.train,
+                        platform: a.platform,
+                        destination: a.destination,
+                        status: a.lastSeen,
+                        wait: a.minutes,
+                        estimated: a.estimated,
+                        line: a.line
+                    }));
             });
 
             this.sendSocketNotification("METRO_DATA_RESULT", {
                 stationName: config.stationName,
-                data: groupedData
+                data: groupedData,
+                towards: towards
             });
         })
         .catch(error => {
@@ -242,49 +202,6 @@ module.exports = NodeHelper.create({
             if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
             return res.text();
         });
-    },
-
-    extractStationFromStatus: function(statusText) {
-        const allStations = [...new Set([...this.yellowLine, ...this.greenLine])];
-        for (const station of allStations) {
-            if (statusText.includes(station)) return station;
-        }
-        return null;
-    },
-
-    calculateUniversalWait: function(lastSeen, destination, myStation, platform) {
-        const dest = destination.toLowerCase();
-        let lineMap = this.yellowLine;
-        if (dest.includes("airport") || dest.includes("south hylton")) {
-            lineMap = this.greenLine;
-        }
-
-        const myIndex = lineMap.indexOf(myStation);
-        const trainIndex = lineMap.indexOf(lastSeen);
-
-        if (myIndex === -1 || trainIndex === -1) return null;
-
-        const stopsAway = myIndex - trainIndex;
-        let estimatedMinutes = Math.abs(stopsAway) * 2.5;
-        
-        if (myStation === "hebburn" || myStation === "jarrow" || myStation === "pelaw") {
-             if (Math.abs(stopsAway) === 1) estimatedMinutes = 3;
-             if (Math.abs(stopsAway) === 2) estimatedMinutes = 6;
-             if (Math.abs(stopsAway) === 3) estimatedMinutes = 8;
-        }
-
-        if (platform == 1) {
-            if (stopsAway >= 0) return null; 
-            if (!dest.includes("south shields") && !dest.includes("south hylton")) return null;
-            return Math.round(estimatedMinutes);
-        }
-
-        if (platform == 2) {
-            if (stopsAway <= 0) return null; 
-            if (dest.includes("south shields") || dest.includes("south hylton")) return null;
-            return Math.round(estimatedMinutes);
-        }
-
-        return null;
     }
+
 });

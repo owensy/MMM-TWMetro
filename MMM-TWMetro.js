@@ -22,6 +22,7 @@ Module.register("MMM-TWMetro", {
             alertMessage: this.alertMessage,
             config: this.config,
             platformData: this.platformData || {},
+            towards: this.towards || {},
             isOutOfHours: isOutOfHours
         };
     },
@@ -49,6 +50,7 @@ Module.register("MMM-TWMetro", {
                 } else {
                     this.error = null;
                     this.platformData = payload.data;
+                    this.towards = payload.towards || {};
                 }
                 this.loaded = true;
                 this.updateDom();
